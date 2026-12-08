@@ -70,7 +70,11 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
     self.cluster_speed_counter = CLUSTER_SAMPLE_RATE
 
     self.params = CarControllerParams(CP)
-
+    
+    self.brake_lamp_cp = None
+    if CP.carFingerprint == CAR.GENESIS_G80_ELECTRIFIED:
+      self.brake_lamp_cp = CANParser(DBC[CP.carFingerprint][Bus.pt],
+                                     [("G80_BRAKE_LAMP_COPY_CANDIDATES", 0)], 0)
   def recent_button_interaction(self) -> bool:
     # On some newer model years, the CANCEL button acts as a pause/resume button based on the PCM state
     # To avoid re-engaging when openpilot cancels, check user engagement intention via buttons
@@ -214,11 +218,6 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
       self.low_speed_alert = False
     ret.lowSpeedAlert = self.low_speed_alert
 
-      self.brake_lamp_cp = None
-    if CP.carFingerprint == CAR.GENESIS_G80_ELECTRIFIED:
-      self.brake_lamp_cp = CANParser(DBC[CP.carFingerprint][Bus.pt],
-                                     [("G80_BRAKE_LAMP_COPY_CANDIDATES", 0)], 0)
-
     return ret, ret_sp
 
   def update_canfd(self, can_parsers) -> tuple[structs.CarState, structs.CarStateSP]:
@@ -318,10 +317,9 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
 
     ret.blockPcmEnable = not self.recent_button_interaction()
 
-    self.brake_lamp_cp = None
-    if CP.carFingerprint == CAR.GENESIS_G80_ELECTRIFIED:
-      self.brake_lamp_cp = CANParser(DBC[CP.carFingerprint][Bus.pt],
-                                     [("G80_BRAKE_LAMP_COPY_CANDIDATES", 0)], 0)
+    if self.brake_lamp_cp is not None:
+      ret.deprecated.brakeLights = bool(
+        self.brake_lamp_cp.vl["G80_BRAKE_LAMP_COPY_CANDIDATES"]["BrakeLampCopy_Candidate"])
     
     return ret, ret_sp
 
