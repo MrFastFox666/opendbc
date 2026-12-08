@@ -278,7 +278,10 @@ class CarInterfaceBase(ABC, CarInterfaceBaseSP):
     for cp in self.can_parsers.values():
       if cp is not None:
         cp.update(can_packets)
-
+    lamp_cp = getattr(self.CS, "brake_lamp_cp", None)
+    if lamp_cp is not None:
+      lamp_cp.update(can_packets)
+      
     # get CarState
     ret, ret_sp = self.CS.update(self.can_parsers)
 
