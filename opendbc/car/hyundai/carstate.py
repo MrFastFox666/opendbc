@@ -318,9 +318,10 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
 
     ret.blockPcmEnable = not self.recent_button_interaction()
 
-    if self.brake_lamp_cp is not None:
-      ret.deprecated.brakeLights = bool(
-        self.brake_lamp_cp.vl["G80_BRAKE_LAMP_COPY_CANDIDATES"]["BrakeLampCopy_Candidate"])
+    self.brake_lamp_cp = None
+    if CP.carFingerprint == CAR.GENESIS_G80_ELECTRIFIED:
+      self.brake_lamp_cp = CANParser(DBC[CP.carFingerprint][Bus.pt],
+                                     [("G80_BRAKE_LAMP_COPY_CANDIDATES", 0)], 0)
     
     return ret, ret_sp
 
